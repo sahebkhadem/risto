@@ -1,15 +1,13 @@
 "use client";
 
 // React
-import { useState, ChangeEvent, FC, useEffect, useRef } from "react";
-
-// Components
-import { Input } from "../ui/input";
-import SearchResultItem from "./SearchResultItem";
-import Spinner from "../ui/Spinner";
-
+import { type ChangeEvent, type FC, useEffect, useRef, useState } from "react";
 // Hooks
 import { useDebounce } from "@/hooks/useDebounce";
+// Components
+import { Input } from "../ui/input";
+import Spinner from "../ui/Spinner";
+import SearchResultItem from "./SearchResultItem";
 
 // Type definitions
 type AnimeSearchResult = {
@@ -51,7 +49,7 @@ const SearchBox: FC = () => {
 		malId: anime.mal_id,
 		title: anime.title,
 		imageUrl:
-			anime.images?.jpg?.image_url || anime.images?.webp?.image_url || ""
+			anime.images?.jpg?.image_url || anime.images?.webp?.image_url || "",
 	}));
 
 	// Clear results when a result item is clicked
@@ -80,20 +78,21 @@ const SearchBox: FC = () => {
 			}
 
 			try {
+				// Replaced Jikan v4 with Tenrai API v1
 				const res = await fetch(
-					`https://api.jikan.moe/v4/anime?q=${debouncedQuery}&page=${currentPage}&limit=10`
+					`https://api.tenrai.org/v1/anime?q=${debouncedQuery}&page=${currentPage}&limit=10`,
 				);
 				const data = await res.json();
 
 				// Set results: replace if first page, append if loading more
 				if (currentPage === 1) {
-					setResults(data.data);
+					setResults(data.data || []);
 				} else {
-					setResults((prev) => [...prev, ...data.data]);
+					setResults((prev) => [...prev, ...(data.data || [])]);
 				}
 
 				// Update pagination state
-				setHasNextPage(data.pagination.has_next_page);
+				setHasNextPage(data.pagination?.has_next_page ?? false);
 			} catch (err) {
 				console.error("Error fetching anime:", err);
 			} finally {
@@ -120,8 +119,8 @@ const SearchBox: FC = () => {
 			{
 				root: null,
 				rootMargin: "0px",
-				threshold: 1.0
-			}
+				threshold: 1.0,
+			},
 		);
 
 		if (observerRef.current) {

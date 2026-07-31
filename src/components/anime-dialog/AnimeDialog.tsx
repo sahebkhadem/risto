@@ -1,23 +1,23 @@
 "use client";
 
+import { CirclePlus } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import AnimeForm from "@/components/AnimeForm";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription
+	DialogDescription,
+	DialogTitle,
 } from "@/components/ui/dialog";
-import { useAnimeStore } from "@/store/useAnimeStore";
-import { DialogTitle } from "@/components/ui/dialog";
-import { useState, useEffect } from "react";
 import Spinner from "@/components/ui/Spinner";
-import Image from "next/image";
-import AnimeMetadata from "./AnimeMetadata";
-import AnimeForm from "@/components/AnimeForm";
+import { useAnimeStore } from "@/store/useAnimeStore";
 import { useAuthStore } from "@/store/useAuthStore";
+import { type ListStatusClient, toClientStatus } from "@/types/ListStatus";
 import AuthDialog from "../auth-dialog/AuthDialog";
 import { LoadingButton } from "../ui/LoadingButton";
-import { CirclePlus } from "lucide-react";
-import { toast } from "sonner";
-import { ListStatusClient, toClientStatus } from "@/types/ListStatus";
+import AnimeMetadata from "./AnimeMetadata";
 
 type AnimeData = {
 	id: string | null;
@@ -41,6 +41,7 @@ type AnimeData = {
 	themes: string[];
 	demographics: string[];
 };
+
 const AnimeDialog: React.FC = () => {
 	const isSignedIn = useAuthStore((state) => state.user !== null);
 	const [isLoading, setIsLoading] = useState(false);
@@ -78,7 +79,8 @@ const AnimeDialog: React.FC = () => {
 			id,
 			malId: data.mal_id,
 			title: data.title,
-			imageUrl: data.images.jpg.image_url,
+			imageUrl:
+				data.images?.jpg?.image_url || data.images?.webp?.image_url || "",
 			listStatus,
 			type: data.type,
 			source: data.source,
@@ -88,25 +90,41 @@ const AnimeDialog: React.FC = () => {
 			episodesWatched,
 			year: data.year,
 			season: data.season,
-			aired: data.aired.string,
+			aired: data.aired?.string || "",
 			duration: data.duration,
 			synopsis: data.synopsis,
-			studios: data.studios.map(
-				(studio: { mal_id: number; type: string; name: string; url: string }) =>
-					studio.name
-			),
-			genres: data.genres.map(
-				(genre: { mal_id: number; type: string; name: string; url: string }) =>
-					genre.name
-			),
-			themes: data.themes.map(
-				(theme: { mal_id: number; type: string; name: string; url: string }) =>
-					theme.name
-			),
-			demographics: data.demographics.map(
-				(demo: { mal_id: number; type: string; name: string; url: string }) =>
-					demo.name
-			)
+			studios:
+				data.studios?.map(
+					(studio: {
+						mal_id: number;
+						type: string;
+						name: string;
+						url: string;
+					}) => studio.name,
+				) || [],
+			genres:
+				data.genres?.map(
+					(genre: {
+						mal_id: number;
+						type: string;
+						name: string;
+						url: string;
+					}) => genre.name,
+				) || [],
+			themes:
+				data.themes?.map(
+					(theme: {
+						mal_id: number;
+						type: string;
+						name: string;
+						url: string;
+					}) => theme.name,
+				) || [],
+			demographics:
+				data.demographics?.map(
+					(demo: { mal_id: number; type: string; name: string; url: string }) =>
+						demo.name,
+				) || [],
 		};
 
 		return normalizedData;
@@ -118,13 +136,13 @@ const AnimeDialog: React.FC = () => {
 		try {
 			const newAnimeData = {
 				...animeData,
-				listStatus: "watching" as ListStatusClient
+				listStatus: "watching" as ListStatusClient,
 			};
 
 			const res = await fetch("/api/user/anime", {
 				method: "POST",
 				body: JSON.stringify(newAnimeData),
-				headers: { "Content-Type": "application/json" }
+				headers: { "Content-Type": "application/json" },
 			});
 
 			if (!res.ok) {
@@ -135,7 +153,7 @@ const AnimeDialog: React.FC = () => {
 			const { newAnime } = await res.json();
 			setAnimeData({
 				...newAnime,
-				listStatus: toClientStatus(newAnime.listStatus)
+				listStatus: toClientStatus(newAnime.listStatus),
 			});
 
 			useAnimeStore
@@ -157,8 +175,9 @@ const AnimeDialog: React.FC = () => {
 			try {
 				setIsLoading(true);
 
+				// Replaced Jikan v4 with Tenrai API v1
 				const res = await fetch(
-					`https://api.jikan.moe/v4/anime/${selectedAnime}`
+					`https://api.tenrai.org/v1/anime/${selectedAnime}`,
 				);
 				const data = await res.json();
 				const normalizedData = await normalizeAnimeData(data.data);
